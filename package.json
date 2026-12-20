@@ -1,0 +1,13 @@
+{
+  "name": "approval-matrix",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "init-db": "node tools/init-db.mjs",
+    "make-db": "node tools/make-db.mjs",
+    "dev": "node tools/dev.mjs"
+  },
+  "dependencies": { "@libsql/client": "^0.15.0" }
+}

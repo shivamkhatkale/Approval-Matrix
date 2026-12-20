@@ -1,0 +1,137 @@
+<div class="app" id="app">
+  <div class="top">
+    <div><span class="pill"><i></i>MAKER · CHECKER · APPROVE</span><h1>Approval Workflow &amp; User Matrix</h1></div>
+    <div class="right">
+      <div class="chips"><span class="chip">Initiator A1–A2</span><span class="chip">1 approval / checker</span><span class="chip v">Financial ₹1 – ₹25,00,000</span></div>
+      <button class="btn ghost" id="helpBtn" type="button">How to use</button>
+      <button class="btn" id="custBtn" type="button">Customize</button>
+    </div>
+  </div>
+
+  <h2 class="sec-title">Corp IDs &amp; credentials <span class="chip" style="font-weight:400;margin-left:8px">Keep this page private · shared passwords</span></h2>
+  <div class="extra" id="extra"></div>
+</div>
+
+<!-- How to use (visible to everyone) -->
+<div class="ov" id="help" role="dialog" aria-modal="true" aria-labelledby="ht">
+  <div class="dlg wide guide">
+    <div class="dhead"><h2 id="ht">How to use this page</h2><button class="btn blue" id="hX" type="button">Close</button></div>
+    <p>A quick reference for the Maker → Checker → Approve workflows and the test login details of each Corp ID.</p>
+
+    <h3>QUICK START</h3>
+    <ol>
+      <li>Find the card for your <b>Corp ID</b>. The heading and the badges on the card tell you which workflow it is for.</li>
+      <li>Find the row with your <b>user ID</b> and role.</li>
+      <li>Click the small <b>copy icon</b> inside the field you need (User ID, Login password or Transaction password). It turns into a green tick when copied.</li>
+      <li>Paste it into the application you are logging in to.</li>
+    </ol>
+
+    <h3>WHAT YOU SEE ON A CARD</h3>
+    <ul>
+      <li><span class="tag f">FINANCIAL</span> Corp ID used for financial transactions (Workflow 2, ₹1 – ₹25,00,000).</li>
+      <li><span class="tag nf">NON-FINANCIAL</span> Corp ID used for non-financial requests (Workflow 1).</li>
+      <li><span class="tag nf">NON-FINANCIAL</span> <span class="tag f">FINANCIAL</span> Both badges: the Corp ID can be used for both kinds of workflow.</li>
+      <li><span class="role maker">Maker</span> starts a request. <span class="role checker">Checker</span> reviews and approves it. <span class="role viewer">Viewer</span> can only view.</li>
+      <li><span class="role other">Director</span> <span class="role other">Partner</span> <span class="role other">Proprietor</span> are the user groups used in the workflow stages.</li>
+      <li><b>— none —</b> in the transaction password means that user has no transaction password.</li>
+    </ul>
+
+    <h3>THE TWO WORKFLOW CARDS</h3>
+    <ul>
+      <li>Every request starts with a <b>Maker</b>, then goes to <b>Checker 1</b> and then <b>Checker 2</b>. Each checker gives <b>1 approval</b>.</li>
+      <li><b>Workflow 1 · Non-financial</b> and <b>Workflow 2 · Financial</b> show which user groups play each stage.</li>
+    </ul>
+
+    <h3>FOR ADMINS: CUSTOMIZE</h3>
+    <ol>
+      <li>Click <b>Customize</b>.</li>
+      <li>Pick a Corp ID (or <b>New Corp ID</b>), choose the <b>Type</b> (Financial, Non-financial, Financial + Non-financial or None), the <b>Environment</b> (DEV, SIT, UAT or SIT &amp; UAT), add an optional <b>Heading</b>, then fill role, user ID and passwords and click <b>Add user</b>.</li>
+      <li>To change the Type or Environment of an existing Corp ID, pick it in the <b>Corp ID</b> list, change the dropdown and click <b>Update Type / Environment</b>. A success pop-up confirms it.</li>
+      <li>To remove something, use the red <b>✕</b> next to a user or <b>Delete Corp ID</b> in the list at the bottom.</li>
+      <li>Changes are saved to the shared database straight away, so everyone sees them.</li>
+    </ol>
+
+    <h3>GOOD TO KNOW</h3>
+    <ul>
+      <li>Customize asks for an access code every time. Only people who have it can add, change or delete entries.</li>
+      <li>This page holds shared test credentials. Keep it private and never add real production passwords.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Step 2: admin customize page -->
+<div class="ov" id="adm" role="dialog" aria-modal="true" aria-labelledby="at">
+  <div class="dlg wide">
+    <div class="dhead"><h2 id="at">Customize</h2><button class="btn blue" id="aX" type="button">Close</button></div>
+
+    <h3>ADD / UPDATE</h3>
+    <div class="two">
+      <div class="fld"><label for="fCorp">CORP ID <i class="req">*</i></label><select id="fCorp"></select></div>
+      <div class="fld hide" id="newCorpBox"><label for="fNewCorp">NEW CORP ID <i class="req">*</i></label><input id="fNewCorp" type="text" autocomplete="off" placeholder="e.g. KALA109812883"></div>
+    </div>
+    <div class="two">
+      <div class="fld"><label for="fType">TYPE</label>
+        <select id="fType"><option value="fin">Financial</option><option value="nonfin">Non-financial</option><option value="both">Financial + Non-financial</option><option value="none">None</option></select></div>
+      <div class="fld"><label for="fEnv">ENVIRONMENT</label>
+        <select id="fEnv"><option value="">— Not set —</option><option value="dev">DEV</option><option value="sit">SIT</option><option value="uat">UAT</option><option value="sit-uat">SIT &amp; UAT</option></select></div>
+    </div>
+    <div class="fld"><label for="fHead">HEADING (OPTIONAL)</label>
+      <div class="hrow"><input id="fHead" type="text" autocomplete="off" placeholder="e.g. Workflow 2 · Financial">
+        <span class="hbtns hide" id="hBtns"><button class="btn amber sm" id="hEdit" type="button">Edit</button><button class="btn green sm" id="hUpd" type="button" disabled="">Update</button></span></div></div>
+    <div class="two">
+      <div class="fld"><label for="fRole">ROLE <i class="req">*</i></label>
+        <select id="fRole"><option value="" disabled="" selected="">Select role</option><option>Maker</option><option>Checker</option><option>Viewer</option><option>Director</option><option>Partner</option><option>Proprietor</option></select></div>
+      <div class="fld"><label for="fUser">USER ID <i class="req">*</i></label><input id="fUser" type="text" autocomplete="off" placeholder="e.g. TAUSIF001"></div>
+    </div>
+    <div class="two">
+      <div class="fld"><label for="fLogin">LOGIN PASSWORD <i class="req">*</i></label><input id="fLogin" type="text" autocomplete="off" placeholder="e.g. Pass@2580"></div>
+      <div class="fld"><label for="fTp">TRANSACTION PASSWORD</label><input id="fTp" type="text" autocomplete="off" placeholder="leave empty if none"></div>
+    </div>
+    <div class="msg" id="amsg"></div>
+    <div class="actions grid3">
+      <button class="btn green" id="aAdd" type="button">Add user</button>
+      <button class="btn amber" id="aUpd" type="button">Update Type / Environment</button>
+      <button class="btn" id="aManage" type="button" aria-expanded="false" aria-controls="manageWrap">Show existing Corp IDs &amp; users</button>
+    </div>
+
+    <div id="manageWrap" class="hide">
+      <h3>EXISTING CORP IDS &amp; USERS</h3>
+      <div id="manage"></div>
+    </div>
+
+    <div class="actions"><button class="btn slate" id="aClose" type="button">Close</button></div>
+  </div>
+</div>
+
+<!-- Success popup -->
+<div class="ov" id="okp" role="alertdialog" aria-modal="true" aria-labelledby="okt">
+  <div class="dlg ok">
+    <div class="okic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
+    <h2 id="okt">Success</h2>
+    <p id="okm"></p>
+    <button class="btn green" id="okBtn" type="button">OK</button>
+  </div>
+</div>
+
+<!-- Confirm popup -->
+<div class="ov" id="cfp" role="alertdialog" aria-modal="true" aria-labelledby="cft">
+  <div class="dlg ok">
+    <div class="okic warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><path d="M12 16.5v.01"/><path d="M10.3 3.9L2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
+    <h2 id="cft">Are you sure?</h2>
+    <div class="cfchip hide" id="cfd"></div>
+    <p id="cfm"></p>
+    <div class="cfa"><button class="btn slate" id="cfNo" type="button">Cancel</button><button class="btn dangerfill" id="cfYes" type="button">Delete</button></div>
+  </div>
+</div>
+
+<!-- Access check -->
+<div class="ov" id="gate" role="dialog" aria-modal="true" aria-labelledby="gt">
+  <div class="dlg ok">
+    <div class="okic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg></div>
+    <h2 id="gt">Enter access code</h2>
+    <p class="gsub">Enter the access code to open Customize.</p>
+    <div class="fld" style="margin:6px 0 4px"><input id="gIn" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Access code" inputmode="text"></div>
+    <div class="msg err" id="gMsg" style="text-align:center;margin:4px 0 14px"></div>
+    <div class="cfa"><button class="btn slate" id="gNo" type="button">Cancel</button><button class="btn green" id="gGo" type="button">Continue</button></div>
+  </div>
+</div>

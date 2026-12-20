@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.netlify/
+*.db
+*.db-*
+local.db*
+seed/

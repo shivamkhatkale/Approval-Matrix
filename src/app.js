@@ -44,7 +44,8 @@ function render(){
   var box=document.getElementById('extra');box.innerHTML='';
   if(!state.corps.length){box.appendChild(el('div','card empty-msg','No Corp IDs yet. Use Customize to add one.'));return;}
   state.corps.forEach(function(c){
-    var card=el('section','card corp t-'+c.type);
+    var card=el('section','card corp t-'+c.type);card.dataset.cid=c.id;
+    var gp=el('div','grip');gp.setAttribute('role','button');gp.tabIndex=0;gp.setAttribute('aria-label','Move card '+c.id+'. Use the arrow keys to move it, Home to reset.');gp.title='Drag to move \u00b7 double-click to reset';card.appendChild(gp);
     var head=el('div','chead');
     var left=el('div');
     if(c.heading)left.appendChild(el('h2',null,c.heading));
@@ -64,9 +65,84 @@ function render(){
       r.appendChild(cell('TRANSACTION PASSWORD',d.tp));
       rows.appendChild(r);
     });
-    card.appendChild(rows);box.appendChild(card);
+    card.appendChild(rows);var rzh=el('div','rz');rzh.title='Drag to resize';rzh.setAttribute('aria-hidden','true');card.appendChild(rzh);box.appendChild(card);applyCard(card);
   });
 }
+
+/* ---------- movable + resizable cards (position and width are remembered in this browser) ---------- */
+var LKEY='amx_layout_v1',MQ=window.matchMedia('(min-width:901px)'),DRAG=null,MINW=320;
+function lmode(){return MQ.matches?'d':'m';}
+function lload(){try{return JSON.parse(localStorage.getItem(LKEY+'_'+lmode()))||{};}catch(e){return {};}}
+function lsave(){try{localStorage.setItem(LKEY+'_'+lmode(),JSON.stringify(LAY));}catch(e){}}
+var LAY=lload();
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+function setPos(card,x,y){card._x=x;card._y=y;card.style.transform=(x||y)?'translate('+x+'px,'+y+'px)':'';}
+function bounds(card){
+  var r=card.getBoundingClientRect(),x=card._x||0,y=card._y||0,sx=window.pageXOffset,sy=window.pageYOffset,cw=document.documentElement.clientWidth;
+  var baseL=r.left+sx-x,baseT=r.top+sy-y,top0=document.getElementById('extra').getBoundingClientRect().top+sy;
+  var minX=8-baseL;return {minX:minX,maxX:Math.max(minX,cw-8-baseL-r.width),minY:top0-baseT,maxY:6000,left:r.left+sx,cw:cw};
+}
+function applyCard(card){
+  var s=LAY[card.dataset.cid]||{},cw=document.documentElement.clientWidth;
+  card.style.width=(MQ.matches&&s.w)?Math.min(s.w,cw-16)+'px':'';
+  card._x=0;card._y=0;card.style.transform='';
+  if(s.x||s.y){var b=bounds(card);setPos(card,clamp(s.x||0,b.minX,b.maxX),clamp(s.y||0,b.minY,b.maxY));}
+}
+function saveCard(card){
+  var id=card.dataset.cid,o={x:Math.round(card._x||0),y:Math.round(card._y||0)};
+  if(MQ.matches&&card.style.width)o.w=parseInt(card.style.width,10);
+  if(!o.x&&!o.y&&!o.w)delete LAY[id];else LAY[id]=o;lsave();
+}
+function resetCard(card){delete LAY[card.dataset.cid];lsave();card._x=0;card._y=0;card.style.transform='';card.style.width='';}
+function startDrag(card,e,mode){
+  if(DRAG)return;var b=bounds(card);
+  DRAG={card:card,mode:mode,pid:e.pointerId,sx:e.clientX+window.pageXOffset,sy:e.clientY+window.pageYOffset,cx:e.clientX,cy:e.clientY,x0:card._x||0,y0:card._y||0,w0:card.offsetWidth,b:b,moved:false};
+  try{card.setPointerCapture(e.pointerId);}catch(_){}
+  document.addEventListener('pointermove',dragMove);document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);window.addEventListener('scroll',dragScroll,true);
+}
+function dragMove(e){if(!DRAG||e.pointerId!==DRAG.pid)return;DRAG.cx=e.clientX;DRAG.cy=e.clientY;dragUpdate();}
+function dragScroll(){if(DRAG)dragUpdate();}
+function dragUpdate(){
+  var d=DRAG,dx=d.cx+window.pageXOffset-d.sx,dy=d.cy+window.pageYOffset-d.sy;
+  if(!d.moved){if(Math.abs(dx)+Math.abs(dy)<4)return;d.moved=true;d.card.classList.add('dragging');document.body.classList.add(d.mode==='size'?'amx-resize':'amx-drag');}
+  if(d.mode==='size'){var maxW=Math.max(MINW,d.b.cw-8-d.b.left);d.card.style.width=clamp(d.w0+dx,Math.min(MINW,maxW),maxW)+'px';}
+  else setPos(d.card,clamp(d.x0+dx,d.b.minX,d.b.maxX),clamp(d.y0+dy,d.b.minY,d.b.maxY));
+}
+function dragEnd(e){
+  if(!DRAG||(e&&e.pointerId!==DRAG.pid))return;var d=DRAG;DRAG=null;
+  document.removeEventListener('pointermove',dragMove);document.removeEventListener('pointerup',dragEnd);document.removeEventListener('pointercancel',dragEnd);window.removeEventListener('scroll',dragScroll,true);
+  d.card.classList.remove('dragging');document.body.classList.remove('amx-drag','amx-resize');
+  try{d.card.releasePointerCapture(d.pid);}catch(_){}
+  if(d.moved)saveCard(d.card);
+}
+(function(){
+  var box=document.getElementById('extra');
+  box.addEventListener('pointerdown',function(e){
+    var card=e.target.closest&&e.target.closest('.corp');if(!card||(e.pointerType==='mouse'&&e.button!==0))return;
+    if(e.target.closest('.rz')){if(MQ.matches){e.preventDefault();startDrag(card,e,'size');}return;}
+    var grip=e.target.closest('.grip');
+    if(grip){if(e.pointerType==='mouse'){e.preventDefault();try{grip.focus({preventScroll:true});}catch(_){}}startDrag(card,e,'move');return;}
+    if(e.pointerType!=='mouse')return;                                   /* touch/pen: only the handle moves a card, so the page can still scroll */
+    if(e.target.closest('.chipf,.cp,button,input,select,textarea,a,label'))return;   /* copy buttons and credential fields never start a drag */
+    e.preventDefault();startDrag(card,e,'move');
+  });
+  box.addEventListener('dblclick',function(e){var g=e.target.closest&&e.target.closest('.grip');if(g)resetCard(g.closest('.corp'));});
+  box.addEventListener('keydown',function(e){
+    var g=e.target.closest&&e.target.closest('.grip');if(!g)return;
+    var card=g.closest('.corp'),k=e.key,st=e.shiftKey?40:10,dx=0,dy=0;
+    if(k==='Home'){e.preventDefault();resetCard(card);return;}
+    if(k==='ArrowLeft')dx=-st;else if(k==='ArrowRight')dx=st;else if(k==='ArrowUp')dy=-st;else if(k==='ArrowDown')dy=st;else return;
+    e.preventDefault();var b=bounds(card);setPos(card,clamp((card._x||0)+dx,b.minX,b.maxX),clamp((card._y||0)+dy,b.minY,b.maxY));saveCard(card);
+  });
+  document.getElementById('rstLayout').addEventListener('click',function(){
+    LAY={};try{localStorage.removeItem(LKEY+'_d');localStorage.removeItem(LKEY+'_m');}catch(e){}
+    document.querySelectorAll('.corp').forEach(function(c){c._x=0;c._y=0;c.style.transform='';c.style.width='';});
+    showOk('Layout reset','All cards are back in their default places.');
+  });
+  function onMQ(){LAY=lload();render();}
+  if(MQ.addEventListener)MQ.addEventListener('change',onMQ);else if(MQ.addListener)MQ.addListener(onMQ);
+  var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){document.querySelectorAll('.corp').forEach(applyCard);},150);});
+})();
 
 /* ---------- open / close ---------- */
 var adm=document.getElementById('adm');
@@ -212,7 +288,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){cfAct=null;
 
 /* ---------- boot: load from the database, then keep fresh ---------- */
 INFO.textContent='Loading…';
-function refresh(){return apiGet().then(function(j){setState(j);render();showInfo();if(!adm.classList.contains('on')){fillCorps(fCorp.value);renderManage();}});}
-refresh().catch(function(e){var b=document.getElementById('extra');b.innerHTML='';b.appendChild(el('div','card app-err','Could not load data. '+e.message));INFO.textContent='';});
+function refresh(){if(DRAG)return Promise.resolve();return apiGet().then(function(j){setState(j);render();showInfo();if(!adm.classList.contains('on')){fillCorps(fCorp.value);renderManage();}});}
+function appReady(){try{window.__shell.ready();}catch(e){}}
+refresh().then(appReady,function(e){var b=document.getElementById('extra');b.innerHTML='';b.appendChild(el('div','card app-err','Could not load data. '+e.message));INFO.textContent='';appReady();});
 setInterval(function(){if(!document.hidden&&!adm.classList.contains('on'))refresh().catch(function(){});},30000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&!adm.classList.contains('on'))refresh().catch(function(){});});

@@ -55,6 +55,27 @@ img,svg{-webkit-user-drag:none}
 .lw-b button:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
 .lw-fix{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:60}
 @media (max-width:420px){.lg{padding:14px}.lg-card{padding:32px 20px 22px;border-radius:22px}}
+/* ---- loader shown after sign-in ---- */
+.ld{position:fixed;inset:0;z-index:3000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(241,244,253,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ld.on{display:flex}
+.ld-card{position:relative;overflow:hidden;width:100%;max-width:360px;background:#fff;border:1px solid var(--line);border-radius:26px;padding:42px 28px 30px;text-align:center;box-shadow:0 30px 80px -40px rgba(60,80,200,.5);animation:lgrise .3s ease-out}
+.ld-bar{position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#0f9d8a 50%,#d97706 50%);overflow:hidden}
+.ld-bar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);transform:translateX(-100%);animation:ldsweep 1.4s ease-in-out infinite}
+.ld-spin{width:56px;height:56px;margin:0 auto 18px;border-radius:50%;border:5px solid #e3e9ff;border-top-color:#0f9d8a;border-right-color:#d97706;animation:ldspin .9s linear infinite}
+.ld-check{display:none;width:56px;height:56px;margin:0 auto 18px;border-radius:50%;place-items:center;color:#0f9d8a;background:#eafaf7;border:3px solid #a7e3da;animation:ldpop .3s ease-out}
+.ld-check svg{width:28px;height:28px}
+.ld.ok .ld-spin{display:none}
+.ld.ok .ld-check{display:grid}
+.ld-msg{margin:0;font-weight:800;font-size:1.08rem;letter-spacing:-.02em;color:var(--ink)}
+.ld-dots{display:flex;justify-content:center;gap:6px;margin:14px 0 0;height:8px}
+.ld-dots i{width:8px;height:8px;border-radius:50%;background:#bcc7ea;animation:lddot 1.1s ease-in-out infinite}
+.ld-dots i:nth-child(2){animation-delay:.15s}.ld-dots i:nth-child(3){animation-delay:.3s}
+.ld.ok .ld-dots{visibility:hidden}
+@keyframes ldspin{to{transform:rotate(360deg)}}
+@keyframes ldsweep{to{transform:translateX(100%)}}
+@keyframes lddot{0%,80%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-6px);opacity:1}}
+@keyframes ldpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.ld-card,.ld-check{animation:none}.ld-spin{animation:none}.ld-bar::after{display:none}.ld-dots i{animation:none;opacity:.7}}
 </style>
 </head>
 <body>
@@ -72,6 +93,7 @@ img,svg{-webkit-user-drag:none}
     <button class="lg-go" id="lgGo" type="submit">Sign in</button>
   </form>
 </main>
+<div class="ld" id="ld" role="status" aria-live="polite" aria-hidden="true"><div class="ld-card"><div class="ld-bar"></div><div class="ld-spin"></div><div class="ld-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div><p class="ld-msg" id="ldMsg">Checking your password</p><div class="ld-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
 
 
 <script>
@@ -107,6 +129,12 @@ document.addEventListener('keydown',function(e){
   if(bad){e.preventDefault();e.stopPropagation();}
 },true);
 
+/* ---- loader after sign-in ---- */
+var ldEl=$('ld'),ldMsg=$('ldMsg'),ldAt=0,ldOkAt=0,ldSafe=null;
+function ldShow(t){clearTimeout(ldSafe);ldEl.classList.remove('ok');ldMsg.textContent=t;ldEl.classList.add('on');ldEl.setAttribute('aria-hidden','false');ldAt=Date.now();}
+function ldOk(){ldEl.classList.add('ok');ldMsg.textContent='Signed in. Opening your workspace';ldOkAt=Date.now();clearTimeout(ldSafe);ldSafe=setTimeout(ldHide,12000);}
+function ldHide(){clearTimeout(ldSafe);ldEl.classList.remove('on','ok');ldEl.setAttribute('aria-hidden','true');}
+
 /* ---- login form ---- */
 function msg(t){$('lgMsg').textContent=t||'';}
 function busy(on){$('lgGo').disabled=on;$('lgGo').textContent=on?'Verifying…':'Sign in';}
@@ -129,16 +157,23 @@ function login(){
   if(!window.crypto||!crypto.subtle){msg('Please open this page over HTTPS.');return;}
   var u=$('lgU').value,p=$('lgP').value;
   if(!u.trim()||!p){msg('Enter your User ID and password.');return;}
-  msg('');busy(true);
+  msg('');busy(true);ldShow('Checking your password');
   deriveKey(u,p).then(function(k){
     return crypto.subtle.decrypt({name:'AES-GCM',iv:u8(IV)},k,u8(CT)).then(function(pt){
       payload=JSON.parse(dec.decode(pt));key=k;AUTH=btoa(unescape(encodeURIComponent(u.trim().toLowerCase()+':'+p)));});
   }).then(function(){
     setFails({n:0,until:0});$('lgP').value='';$('lgU').value='';
     return Promise.resolve();
-  }).then(function(){mount();busy(false);},function(){
+  }).then(function(){
+    var wait=Math.max(0,700-(Date.now()-ldAt));
+    return new Promise(function(r){setTimeout(r,wait);});
+  }).then(function(){
+    ldOk();
+    try{mount();}catch(err){ldHide();busy(false);msg('Something went wrong. Please reload the page.');return;}
+    busy(false);
+  },function(){
     var n=f.n+1;setFails({n:n,until:Date.now()+DELAYS[Math.min(n,DELAYS.length-1)]*1000});
-    $('lgP').value='';busy(false);msg('Incorrect User ID or password.');showLock();
+    ldHide();$('lgP').value='';busy(false);msg('Incorrect User ID or password.');showLock();
   });
 }
 
@@ -156,7 +191,7 @@ function mount(){
   var root=document.createElement('div');root.id='appRoot';root.setAttribute('data-app','');root.innerHTML=payload.body;document.body.appendChild(root);
   $('lg').classList.add('off');
   document.title=payload.title||'';
-  var api={auth:function(){return AUTH;},expired:function(){logout();}};
+  var api={auth:function(){return AUTH;},expired:function(){logout();},ready:function(){var left=Math.max(0,600-(Date.now()-ldOkAt));setTimeout(ldHide,left);}};
   Object.defineProperty(window,'__shell',{value:Object.freeze(api),configurable:false,writable:false});
   var s=document.createElement('script');s.setAttribute('data-app','');s.textContent=payload.js;document.body.appendChild(s);
   var lo=document.createElement('button');lo.type='button';lo.className='btn red';lo.textContent='Logout';lo.setAttribute('data-app','');

@@ -240,3 +240,21 @@ html{-webkit-text-size-adjust:100%}
 .saving{opacity:.6;pointer-events:none}
 .app-note{margin:14px 4px 0;text-align:center;font:12px/1.4 system-ui,sans-serif;color:var(--muted)}
 .app-err{padding:24px;text-align:center;color:var(--red)}
+
+/* ---------- movable + resizable cards ---------- */
+.layout-hint{margin:2px 2px 0;color:var(--muted);font-size:.88rem;line-height:1.5}
+.corp{padding-top:36px;padding-bottom:24px}
+.grip{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:72px;height:24px;border-radius:10px;display:grid;place-items:center;cursor:grab;touch-action:none;z-index:3;-webkit-user-select:none;user-select:none}
+.grip::before{content:"";width:50px;height:12px;background:radial-gradient(circle,#8a99c9 1.5px,transparent 2px) center/8px 6px repeat}
+.grip:hover::before,.grip:focus-visible::before{background-image:radial-gradient(circle,var(--blue) 1.5px,transparent 2px)}
+.grip:focus-visible{outline:3px solid #a78bfa;outline-offset:1px}
+.rz{display:none;position:absolute;right:8px;bottom:8px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;z-index:3;
+  background:linear-gradient(135deg,transparent 0 46%,#9aa8d4 46% 56%,transparent 56% 70%,#9aa8d4 70% 80%,transparent 80%)}
+@media (min-width:901px){.rz{display:block}}
+@media (hover:hover) and (pointer:fine){.corp{cursor:grab}.corp .chipf,.corp .cp,.corp .chipf .t{cursor:default}.corp .cp{cursor:pointer}}
+@media (pointer:coarse){.grip{width:96px;height:36px;top:2px}}
+.corp.dragging{z-index:20;box-shadow:0 34px 70px -24px rgba(40,60,180,.5)}
+.corp.dragging,.corp.dragging *{cursor:grabbing!important}
+body.amx-drag{-webkit-user-select:none;user-select:none}
+body.amx-resize,body.amx-resize *{cursor:nwse-resize!important}
+@media (max-width:640px){.corp{padding-top:36px;padding-bottom:20px}}
